@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Pro Music Worksheet Generator</title>
+    <script src="https://cdn.jsdelivr.net/npm/vexflow@4.2.2/build/cjs/vexflow.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    
+    <style>
+        :root { --primary: #2563eb; --dark: #1e293b; --accent: #ef4444; --success: #10b981; }
+        body { font-family: 'Inter', sans-serif; background: #f1f5f9; padding: 20px; display: flex; flex-direction: column; align-items: center; margin-bottom: 120px; }
+        
+        .controls { 
+            background: white; padding: 15px 25px; border-radius: 12px; 
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05); margin-bottom: 20px; 
+            display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-end; border: 1px solid #e2e8f0;
+        }
+
+        .control-group { display: flex; flex-direction: column; gap: 6px; }
+        .prob-container { display: flex; gap: 8px; border-left: 1px solid #e2e8f0; padding-left: 15px; }
+        .prob-input { width: 45px; padding: 6px; border-radius: 4px; border: 1px solid #cbd5e1; text-align: center; font-size: 12px; }
+        label { font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; }
+
+        #total-status { font-size: 10px; font-weight: 800; margin-top: 4px; }
+        .status-valid { color: var(--success); }
+        .status-invalid { color: var(--accent); }
+
+        /* The Paper Setup */
+        #paper { background: white; width: 210mm; min-height: 297mm; padding: 20mm; box-sizing: border-box; box-shadow: 0 0 40px rgba(0,0,0,0.1); position: relative; }
+        .exercise-wrapper { margin-bottom: 20px; border-bottom: 1px solid #f1f5f9; padding-bottom: 15px; page-break-inside: avoid; }
+        
+        .label-row { display: flex; justify-content: space-between; align-items: center; width: 100%; max-width: 650px; margin: 0 auto 5px auto; }
+        .label { font-size: 11px; color: #94a3b8; font-weight: 700; }
+        .delete-btn { font-size: 10px; color: #64748b; cursor: pointer; border: 1px solid #e2e8f0; padding: 4px 10px; border-radius: 6px; transition: 0.2s; background: white; font-weight: 600; }
+        .delete-btn:hover { background: var(--accent); color: white; border-color: var(--accent); }
+
+        .input-toolbar {
+            position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%);
+            background: #1e293b; padding: 10px 20px; border-radius: 50px;
+            display: flex; gap: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.4); z-index: 1000; align-items: center;
+        }
+        .tool { width: 38px; height: 38px; border-radius: 50%; border: 2px solid transparent; background: #334155; color: white; cursor: pointer; display: flex; align-items: center; justify-content: center; font-weight: bold; transition: 0.2s; font-size: 13px; }
+        .tool.active { background: var(--primary); border-color: white; }
+        .tool.mod.active { background: #f59e0b; }
+        .main-btn { padding: 8px 18px; border-radius: 6px; border: none; cursor: pointer; font-weight: 700; height: 36px; transition: 0.2s; }
+        .main-btn:disabled { background: #cbd5e1 !important; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+
+    <div class="controls">
+        <div class="control-group"><label>Qty</label><input type="number" id="qty" value="10" min="1" max="40" style="width: 45px;"></div>
+        
+        <div class="control-group">
+            <label>Meter Probabilities (%)</label>
+            <div class="prob-container">
+                <div><label>4/4</label><br><input type="number" class="prob-input" id="p44" value="40" oninput="updateStatus()"></div>
+                <div><label>3/4</label><br><input type="number" class="prob-input" id="p34" value="20" oninput="updateStatus()"></div>
+                <div><label>2/4</label><br><input type="number" class="prob-input" id="p24" value="20" oninput="updateStatus()"></div>
+                <div><label>6/8</label><br><input type="number" class="prob-input" id="p68" value="20" oninput="updateStatus()"></div>
+            </div>
+            <div id="total-status" class="status-valid">TOTAL: 100%</div>
+        </div>
+
+        <div class="control-group"><label>Gen Dots</label><select id="genDots"><option value="yes">On</option><option value="no">Off</option></select></div>
+        <div class="control-group"><label>Gen Ties</label><select id="genTies"><option value="yes">On</option><option value="no">Off</option></select></div>
+        
+        <button id="genBtn" class="main-btn" style="background:var(--primary); color:white" onclick="generateSheet()">Generate</button>
+        <button class="main-btn" style="background:#333; color:white" onclick="exportToPDF()">Export PDF</button>
+    </div>
+
+    <div id="paper"><div id="notation-content"></div></div>
+
+    <div class="input-toolbar">
+        <div class="tool active" onclick="selectTool('w', 4, this)">W</div>
+        <div class="tool" onclick="selectTool('h', 2, this)">H</div>
+        <div class="tool" onclick="selectTool('q', 1, this)">Q</div>
+        <div class="tool" onclick="selectTool('8', 0.5, this)">8</div>
+        <div class="tool" onclick="selectTool('16', 0.25, this)">16</div>
+        <div style="width:2px; background:#475569; height: 25px; margin: 0 5px;"></div>
+        <div class="tool mod" id="dotTool" onclick="toggleModifier('dot')">.</div>
+        <div class="tool mod" id="tieTool" onclick="toggleModifier('tie')">⌒</div>
+    </div>
+
+<script>
+const { Renderer, Stave, StaveNote, Voice, Formatter, Dot, StaveTie } = Vex.Flow;
+
+let sheetData = []; 
+let currentSelection = { v: 'w', l: 4, dot: false, tie: false };
+
+function updateStatus() {
+    const sum = (+document.getElementById('p44').value || 0) + 
+                (+document.getElementById('p34').value || 0) + 
+                (+document.getElementById('p24').value || 0) + 
+                (+document.getElementById('p68').value || 0);
+    const status = document.getElementById('total-status');
+    const genBtn = document.getElementById('genBtn');
+    status.innerText = `TOTAL: ${sum}%`;
+    status.className = (sum === 100) ? 'status-valid' : 'status-invalid';
+    genBtn.disabled = (sum !== 100);
+}
+
+function selectTool(v, l, el) {
+    currentSelection.v = v; currentSelection.l = l;
+    document.querySelectorAll('.tool:not(.mod)').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+}
+
+function toggleModifier(type) {
+    if(type === 'dot') {
+        currentSelection.dot = !currentSelection.dot;
+        document.getElementById('dotTool').classList.toggle('active');
+    } else {
+        currentSelection.tie = !currentSelection.tie;
+        document.getElementById('tieTool').classList.toggle('active');
+    }
+}
+
+function getMeterAllocation(qty) {
+    const probs = [
+        {m: "4/4", p: +document.getElementById('p44').value},
+        {m: "3/4", p: +document.getElementById('p34').value},
+        {m: "2/4", p: +document.getElementById('p24').value},
+        {m: "6/8", p: +document.getElementById('p68').value}
+    ];
+    let allocation = [];
+    probs.forEach(item => {
+        let count = Math.round((item.p / 100) * qty);
+        for(let i=0; i<count; i++) allocation.push(item.m);
+    });
+    while(allocation.length < qty) allocation.push(probs[0].m);
+    while(allocation.length > qty) allocation.pop();
+    return allocation.sort(() => Math.random() - 0.5);
+}
+
+function generateSheet() {
+    const container = document.getElementById("notation-content");
+    container.innerHTML = '';
+    sheetData = [];
+    const qty = parseInt(document.getElementById("qty").value);
+    const meterPlan = getMeterAllocation(qty);
+
+    meterPlan.forEach((meter, i) => {
+        const exercise = { meter, genNotes: [], genTies: [], userNotes: [], userTies: [] };
+        generateRandomBar(exercise);
+        sheetData.push(exercise);
+        
+        const wrapper = document.createElement("div");
+        wrapper.className = "exercise-wrapper";
+        wrapper.innerHTML = `
+            <div class="label-row">
+                <div class="label">EXERCISE ${i+1} &nbsp; [${meter}]</div>
+                <div class="delete-btn" onclick="deleteLastNote(${i})">Undo Note</div>
+            </div>
+            <div id="ex-${i}" onclick="handleInput(event, ${i})" style="display:flex; justify-content:center;"></div>`;
+        container.appendChild(wrapper);
+        drawExercise(i);
+    });
+}
+
+function generateRandomBar(ex) {
+    const [num, den] = ex.meter.split('/').map(Number);
+    const limit = num * (4/den);
+    const useDots = document.getElementById('genDots').value === 'yes';
+    const useTies = document.getElementById('genTies').value === 'yes';
+    let pool = [{v:'w', l:4}, {v:'h', l:2}, {v:'q', l:1}, {v:'8', l:0.5}, {v:'16', l:0.25}];
+    if(useDots) pool.push({v:'q', l:1.5, d:true}, {v:'8', l:0.75, d:true});
+    if(ex.meter === '6/8' || ex.meter === '2/4') pool = pool.filter(n => n.l <= 1.5);
+
+    let cur = 0;
+    while(cur < limit) {
+        let valid = pool.filter(n => n.l <= (limit - cur));
+        if(!valid.length) break;
+        let pick = valid[Math.floor(Math.random()*valid.length)];
+        let sn = new StaveNote({ keys: ["b/4"], duration: pick.v + (pick.d?'d':'') });
+        if(pick.d) sn.addModifier(new Dot(), 0);
+        if (useTies && ex.genNotes.length > 0 && Math.random() > 0.8) {
+            ex.genTies.push({ f: ex.genNotes[ex.genNotes.length-1], l: sn });
+        }
+        ex.genNotes.push(sn);
+        cur += pick.l;
+    }
+}
+
+function drawExercise(idx) {
+    const ex = sheetData[idx];
+    const div = document.getElementById(`ex-${idx}`);
+    if(!div) return;
+    div.innerHTML = '';
+    const renderer = new Renderer(div, Renderer.Backends.SVG);
+    renderer.resize(680, 120);
+    const ctx = renderer.getContext();
+    const [num, den] = ex.meter.split('/').map(Number);
+    const s1 = new Stave(0, 0, 300).addClef("treble").addTimeSignature(ex.meter).setContext(ctx).draw();
+    const v1 = new Voice({ num_beats: num, beat_value: den }).addTickables(ex.genNotes);
+    new Formatter().joinVoices([v1]).format([v1], 220);
+    v1.draw(ctx, s1);
+    ex.genTies.forEach(t => new StaveTie({ first_note: t.f, last_note: t.l }).setContext(ctx).draw());
+    const s2 = new Stave(300, 0, 300).setContext(ctx).draw();
+    if(ex.userNotes.length > 0) {
+        const v2 = new Voice({ num_beats: num, beat_value: den }).setStrict(false).addTickables(ex.userNotes);
+        new Formatter().joinVoices([v2]).format([v2], 220);
+        v2.draw(ctx, s2);
+        ex.userTies.forEach(t => new StaveTie({ first_note: t.f, last_note: t.l }).setContext(ctx).draw());
+    }
+}
+
+function handleInput(event, idx) {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    if (x < 300) return;
+    const ex = sheetData[idx];
+    const dur = currentSelection.v + (currentSelection.dot ? 'd' : '');
+    const sn = new StaveNote({ keys: ["b/4"], duration: dur });
+    if(currentSelection.dot) sn.addModifier(new Dot(), 0);
+    if(currentSelection.tie && ex.userNotes.length > 0) {
+        ex.userTies.push({ f: ex.userNotes[ex.userNotes.length-1], l: sn });
+    }
+    ex.userNotes.push(sn);
+    drawExercise(idx);
+}
+
+function deleteLastNote(idx) {
+    const ex = sheetData[idx];
+    if (ex.userNotes.length === 0) return;
+    const removed = ex.userNotes.pop();
+    ex.userTies = ex.userTies.filter(t => t.f !== removed && t.l !== removed);
+    drawExercise(idx);
+}
+
+// THE FIXED EXPORT FUNCTION
+async function exportToPDF() {
+    const { jsPDF } = window.jspdf;
+    const paper = document.getElementById('paper');
+    
+    // 1. Capture high-res canvas of the entire scrollable area
+    const canvas = await html2canvas(paper, {
+        scale: 2, 
+        useCORS: true,
+        logging: false,
+        backgroundColor: "#ffffff",
+        windowWidth: paper.scrollWidth,
+        windowHeight: paper.scrollHeight
+    });
+
+    const imgData = canvas.toDataURL('image/jpeg', 1.0);
+    const pdf = new jsPDF('p', 'mm', 'a4');
+    
+    const pdfWidth = pdf.internal.pageSize.getWidth();
+    const pdfHeight = pdf.internal.pageSize.getHeight();
+    
+    const canvasWidth = canvas.width;
+    const canvasHeight = canvas.height;
+    
+    // Scale image to fit PDF width
+    const ratio = pdfWidth / (canvasWidth / 2); // Divide by 2 due to canvas scale:2
+    const imgHeightInPdf = (canvasHeight / 2) * ratio;
+
+    let heightLeft = imgHeightInPdf;
+    let position = 0;
+
+    // Add first page
+    pdf.addImage(imgData, 'JPEG', 0, position, pdfWidth, imgHeightInPdf);
+    heightLeft -= pdfHeight;
+
+    // Add subsequent pages by "sliding" the image up
+    while (heightLeft > 0) {
+        position = heightLeft - imgHeightInPdf;
+        pdf.addPage();
+        pdf.addImage(imgData, 'JPEG', 0, position, pdfWidth, imgHeightInPdf);
+        heightLeft -= pdfHeight;
+    }
+
+    pdf.save("Music_Rhythm_Worksheet.pdf");
+}
+
+window.onload = generateSheet;
+</script>
+</body>
+</html>
