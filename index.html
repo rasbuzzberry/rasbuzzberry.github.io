@@ -5,107 +5,181 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Rasbuzzberry Resources</title>
     <style>
-        /* Noir Aesthetic Variables */
         :root {
-            --bg-color: #0a0a0a;
-            --text-color: #e0e0e0;
-            --accent-color: #555555;
-            --hover-color: #ffffff;
-            --shadow: 0 10px 30px rgba(0,0,0,0.8);
+            --bg-color: #050505;
+            --text-color: #d1d1d1;
+            --accent-color: #444;
+            --highlight: #ffffff;
+            --staff-line: rgba(255, 255, 255, 0.03);
         }
 
         body {
             background-color: var(--bg-color);
             color: var(--text-color);
-            font-family: 'Georgia', serif; /* Classic noir feel */
+            font-family: 'Georgia', serif;
             margin: 0;
             display: flex;
             justify-content: center;
             align-items: center;
             min-height: 100vh;
-            overflow: hidden;
+            background-image: linear-gradient(var(--staff-line) 1px, transparent 1px);
+            background-size: 100% 20px;
+            overflow: hidden; /* Keeps floating notes contained */
         }
 
-        /* Subtle Grain Overlay */
-        body::before {
-            content: "";
-            position: fixed;
-            top: 0; left: 0;
-            width: 100%; height: 100%;
-            background: url('https://www.transparenttextures.com/patterns/stardust.png');
-            opacity: 0.05;
+        /* 1. Floating Note Particles Animation */
+        .note-particle {
+            position: absolute;
+            color: rgba(255, 255, 255, 0.05);
+            font-size: 1.5rem;
+            animation: float-up 10s linear infinite;
+            z-index: 0;
             pointer-events: none;
         }
 
+        @keyframes float-up {
+            0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+            20% { opacity: 0.1; }
+            100% { transform: translateY(-10vh) rotate(360deg); opacity: 0; }
+        }
+
         .container {
-            max-width: 600px;
+            max-width: 700px; /* Increased width */
             width: 90%;
             text-align: center;
-            padding: 40px;
-            border: 1px solid rgba(255,255,255,0.05);
-            background: linear-gradient(145deg, #111, #080808);
-            box-shadow: var(--shadow);
+            padding: 60px 40px;
+            background: rgba(8, 8, 8, 0.98);
+            /* 2. Pulsing Rhythm Border */
+            border: 1px solid var(--accent-color);
+            box-shadow: 0 0 20px rgba(0,0,0,1);
             position: relative;
-            z-index: 1;
+            z-index: 5;
+            animation: border-pulse 4s ease-in-out infinite;
+        }
+
+        @keyframes border-pulse {
+            0%, 100% { border-color: #222; }
+            50% { border-color: #555; }
+        }
+
+        /* 3. Wide Visualizer */
+        .visualizer {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            height: 40px;
+            width: 100%; /* Spans full container width */
+            margin-bottom: 40px;
+            overflow: hidden;
+        }
+
+        .bar {
+            width: 3px;
+            background: linear-gradient(to top, #222, var(--accent-color));
+            animation: wave 1.2s ease-in-out infinite;
+        }
+
+        @keyframes wave {
+            0%, 100% { height: 5px; }
+            50% { height: 40px; }
+        }
+
+        /* 4. Animated G-Clef Logo */
+        .logo-clef {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            display: inline-block;
+            color: var(--highlight);
+            animation: vibrate 5s ease-in-out infinite;
+            filter: drop-shadow(0 0 5px rgba(255,255,255,0.2));
+        }
+
+        @keyframes vibrate {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05) rotate(-2deg); }
         }
 
         h1 {
             font-weight: normal;
-            letter-spacing: 4px;
+            letter-spacing: 8px;
             text-transform: uppercase;
-            font-size: 1.8rem;
+            font-size: 1.4rem;
             margin-bottom: 40px;
-            border-bottom: 1px solid var(--accent-color);
-            padding-bottom: 20px;
+            color: var(--highlight);
         }
 
         .link-list {
             list-style: none;
             padding: 0;
+            position: relative;
         }
 
-        .link-item {
-            margin: 20px 0;
+        /* 5. Metronome Line */
+        .link-list::before {
+            content: "";
+            position: absolute;
+            left: -20px;
+            top: 0;
+            width: 1px;
+            height: 100%;
+            background: var(--accent-color);
+            transform-origin: bottom;
+            animation: metronome 2s ease-in-out infinite;
         }
+
+        @keyframes metronome {
+            0%, 100% { transform: rotate(-3deg); }
+            50% { transform: rotate(3deg); }
+        }
+
+        .link-item { margin: 20px 0; }
 
         .link-item a {
             color: var(--accent-color);
             text-decoration: none;
             font-size: 1.2rem;
-            transition: all 0.4s ease;
-            letter-spacing: 1px;
-            display: inline-block;
+            transition: all 0.4s;
+            letter-spacing: 2px;
+            display: block;
         }
 
         .link-item a:hover {
-            color: var(--hover-color);
-            transform: translateX(10px);
-            text-shadow: 0 0 8px rgba(255,255,255,0.4);
+            color: var(--highlight);
+            letter-spacing: 5px;
+            background: rgba(255,255,255,0.02);
         }
 
         .footer {
             margin-top: 50px;
-            font-size: 0.7rem;
+            font-size: 0.6rem;
             text-transform: uppercase;
-            letter-spacing: 2px;
+            letter-spacing: 4px;
             color: #333;
-        }
-
-        /* Decorative "Ink" Blot */
-        .decoration {
-            position: absolute;
-            bottom: -20px;
-            right: -20px;
-            font-size: 5rem;
-            opacity: 0.05;
-            user-select: none;
         }
     </style>
 </head>
 <body>
 
+    <div class="note-particle" style="left: 10%; animation-delay: 0s;">♩</div>
+    <div class="note-particle" style="left: 30%; animation-delay: 4s;">♫</div>
+    <div class="note-particle" style="left: 70%; animation-delay: 2s;">∮</div>
+    <div class="note-particle" style="left: 90%; animation-delay: 7s;">♭</div>
+
     <div class="container">
+        <div class="logo-clef">∮</div>
         <h1>Rasbuzzberry Resources</h1>
+
+        <div class="visualizer" id="viz">
+            <script>
+                const viz = document.getElementById('viz');
+                for(let i=0; i<40; i++) {
+                    const bar = document.createElement('div');
+                    bar.className = 'bar';
+                    bar.style.animationDelay = (Math.random() * 1) + 's';
+                    viz.appendChild(bar);
+                }
+            </script>
+        </div>
         
         <ul class="link-list">
             <li class="link-item"><a href="pages/random-note-interactive-beta.html">Rhythm Rewriting Practice</a></li>
@@ -116,10 +190,8 @@
         </ul>
 
         <div class="footer">
-            Believe and persist
+            Believe and Persist
         </div>
-
-        <div class="decoration">♫</div>
     </div>
 
 </body>
