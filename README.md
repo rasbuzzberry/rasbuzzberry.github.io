@@ -1,1 +1,4 @@
-# rasbuzzberry.github.io
+# rasbuzzberry
+
+## Music resources
+- Rhythm Rewriting Practice
